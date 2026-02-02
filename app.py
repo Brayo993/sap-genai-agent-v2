@@ -159,10 +159,13 @@ def load_data_section():
         if 'unique_stores' in summary:
             st.sidebar.metric("Unique Stores", summary['unique_stores'])
         
-        # Initialize agent with data context
+        # Initialize agent with data context and DataFrame
         if st.session_state.agent is None:
             context = build_data_context(df, summary)
-            st.session_state.agent = SalesDataAgent(data_context=context)
+            st.session_state.agent = SalesDataAgent(data_context=context, dataframe=df)
+        else:
+            # Update DataFrame if agent already exists
+            st.session_state.agent.set_dataframe(df)
 
 
 def display_top_20_analysis():
