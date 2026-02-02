@@ -1,0 +1,17 @@
+# SAP Gen AI Hub SDK
+generative-ai-hub-sdk[all]
+
+# Web Framework
+streamlit>=1.30.0
+
+# Data Processing
+pandas>=2.0.0
+
+# Visualization
+plotly>=5.18.0
+
+# Environment Variables
+python-dotenv>=1.0.0
+
+# HTTP Client (for API calls)
+requests>=2.31.0
