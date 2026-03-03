@@ -239,9 +239,32 @@ def get_data_summary(df: pd.DataFrame) -> Dict[str, Any]:
 
 
 def build_data_context(df: pd.DataFrame, summary: Dict = None) -> str:
-    """Build a context string for the AI agent."""
+    """Build a context string for the AI agent with EXACT pre-computed values."""
     if summary is None:
         summary = get_data_summary(df)
+    
+    # Pre-compute EXACT monthly totals to prevent hallucination
+    monthly_totals = ""
+    date_col = find_column(df, 'posting_date')
+    value_col = find_column(df, 'actual_retail_value')
+    
+    if date_col and value_col:
+        df_copy = df.copy()
+        df_copy[date_col] = pd.to_datetime(df_copy[date_col], errors='coerce')
+        df_copy = df_copy.dropna(subset=[date_col])
+        df_copy['Month'] = df_copy[date_col].dt.to_period('M').astype(str)
+        
+        monthly = df_copy.groupby('Month')[value_col].sum().reset_index()
+        monthly.columns = ['Month', 'Total']
+        monthly = monthly.sort_values('Month')
+        
+        monthly_totals = "\n\nEXACT MONTHLY TOTAL ACTUAL RETAIL VALUE (VERIFIED FROM SOURCE DATA):\n"
+        monthly_totals += "| Month | Total Actual Retail Value |\n"
+        monthly_totals += "|-------|---------------------------|\n"
+        for _, row in monthly.iterrows():
+            monthly_totals += f"| {row['Month']} | {row['Total']:,.2f} |\n"
+        monthly_totals += f"\n**GRAND TOTAL: {monthly['Total'].sum():,.2f}**\n"
+        monthly_totals += "\nIMPORTANT: Always use these EXACT values when answering questions about monthly sales. Do NOT compute or estimate - use these verified totals.\n"
     
     context = f"""
 SALES DATA OVERVIEW:
@@ -250,7 +273,7 @@ SALES DATA OVERVIEW:
 - Total Quantity Sold: {summary.get('total_quantity', 0):,.0f}
 - Unique Stores: {summary.get('unique_stores', 'N/A')}
 - Date Range: {summary.get('date_range', {}).get('min', 'N/A')} to {summary.get('date_range', {}).get('max', 'N/A')}
-
+{monthly_totals}
 AVAILABLE COLUMNS:
 {', '.join(summary.get('columns', []))}
 
